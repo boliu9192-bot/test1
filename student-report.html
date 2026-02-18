@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生周报生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #a8e063 0%, #56ab2f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.25), 0 10px 30px rgba(86, 171, 47, 0.2);
+            padding: 50px 45px;
+            max-width: 500px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2d5a27;
+            margin-bottom: 35px;
+            font-size: 30px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #4a7c42;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #c8e6c9;
+            border-radius: 15px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #56ab2f;
+            box-shadow: 0 0 0 4px rgba(86, 171, 47, 0.15), 0 5px 15px rgba(86, 171, 47, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 15px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(86, 171, 47, 0.35);
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(86, 171, 47, 0.45);
+        }
+
+        .btn-copy {
+            background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%);
+            color: white;
+            display: none;
+            box-shadow: 0 6px 20px rgba(67, 160, 71, 0.3);
+        }
+
+        .btn-copy:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(67, 160, 71, 0.4);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f1f8e9 0%, #dcedc8 100%);
+            border-radius: 20px;
+            border-left: 5px solid #56ab2f;
+            display: none;
+            box-shadow: 0 8px 25px rgba(86, 171, 47, 0.15);
+        }
+
+        .result h3 {
+            color: #2d5a27;
+            margin-bottom: 18px;
+            font-size: 19px;
+        }
+
+        .result-content {
+            color: #33691e;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            font-size: 15px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%);
+            color: white;
+            padding: 18px 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(67, 160, 71, 0.35);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .history-section {
+            margin-top: 30px;
+            border-top: 2px solid #e8f5e9;
+            padding-top: 25px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .history-header h3 {
+            color: #2d5a27;
+            font-size: 19px;
+            margin: 0;
+        }
+
+        .btn-clear-history {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-clear-history:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(255, 107, 107, 0.4);
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: #f1f8e9;
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: #81c784;
+            border-radius: 3px;
+        }
+
+        .history-item {
+            background: linear-gradient(135deg, #ffffff 0%, #f5f9f5 100%);
+            border-radius: 15px;
+            padding: 18px;
+            margin-bottom: 15px;
+            border-left: 4px solid #56ab2f;
+            box-shadow: 0 4px 15px rgba(86, 171, 47, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(86, 171, 47, 0.2);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .history-item-name {
+            font-weight: 600;
+            color: #2d5a27;
+            font-size: 16px;
+        }
+
+        .history-item-time {
+            font-size: 12px;
+            color: #81c784;
+        }
+
+        .history-item-info {
+            font-size: 13px;
+            color: #558b2f;
+            line-height: 1.6;
+        }
+
+        .history-item-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .btn-history-action {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-view-history {
+            background: #66bb6a;
+            color: white;
+        }
+
+        .btn-view-history:hover {
+            background: #4caf50;
+        }
+
+        .btn-delete-history {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-delete-history:hover {
+            background: #ff5252;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 40px 20px;
+            color: #81c784;
+            font-size: 15px;
+        }
+
+        .empty-history-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e8f5e9;
+        }
+
+        .modal-title {
+            color: #2d5a27;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .btn-close-modal {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-close-modal:hover {
+            background: #ff5252;
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            color: #33691e;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            font-size: 15px;
+        }
+
+        .modal-footer {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #e8f5e9;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-modal-copy {
+            flex: 1;
+            padding: 14px;
+            background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-modal-copy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(67, 160, 71, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 学生周报生成器</h1>
+        
+        <div class="form-group">
+            <label for="studentName">学生姓名</label>
+            <input type="text" id="studentName" placeholder="请输入学生姓名">
+        </div>
+        
+        <div class="form-group">
+            <label for="attendanceDays">考勤天数</label>
+            <input type="number" id="attendanceDays" placeholder="请输入考勤天数" min="0" max="7">
+        </div>
+        
+        <div class="form-group">
+            <label for="homeworkCount">作业完成数</label>
+            <input type="number" id="homeworkCount" placeholder="请输入作业完成数" min="0">
+        </div>
+        
+        <button class="btn btn-generate" onclick="generateReport()">生成周报</button>
+        <button class="btn btn-copy" id="copyBtn" onclick="copyToClipboard()">📋 一键复制</button>
+        
+        <div class="result" id="result">
+            <h3>📝 生成的周报</h3>
+            <div class="result-content" id="resultContent"></div>
+        </div>
+
+        <div class="history-section" id="historySection">
+            <div class="history-header">
+                <h3>📋 历史记录</h3>
+                <button class="btn-clear-history" onclick="clearAllHistory()">清空历史</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="empty-history">
+                    <div class="empty-history-icon">📭</div>
+                    <div>暂无历史记录</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="historyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">📝 周报详情</div>
+                <button class="btn-close-modal" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer">
+                <button class="btn-modal-copy" onclick="copyModalContent()">📋 复制周报</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">✅ 已复制到剪贴板！</div>
+
+    <script>
+        // 历史记录数据
+        let reportHistory = [];
+
+        // 页面加载时初始化历史记录
+        window.onload = function() {
+            loadHistory();
+        };
+
+        /**
+         * 生成学生周报
+         * 根据输入的学生姓名、考勤天数和作业完成数，自动生成格式化的周报文字
+         */
+        function generateReport() {
+            const name = document.getElementById('studentName').value.trim();
+            const attendanceDays = document.getElementById('attendanceDays').value;
+            const homeworkCount = document.getElementById('homeworkCount').value;
+
+            // 验证输入
+            if (!name) {
+                showToast('❌ 请输入学生姓名', '#dc3545');
+                return;
+            }
+            if (!attendanceDays || attendanceDays < 0) {
+                showToast('❌ 请输入有效的考勤天数', '#dc3545');
+                return;
+            }
+            if (!homeworkCount || homeworkCount < 0) {
+                showToast('❌ 请输入有效的作业完成数', '#dc3545');
+                return;
+            }
+
+            // 生成周报内容
+            const report = generateReportContent(name, attendanceDays, homeworkCount);
+
+            // 保存到历史记录
+            saveToHistory(name, attendanceDays, homeworkCount, report);
+
+            // 显示结果
+            document.getElementById('resultContent').textContent = report;
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('copyBtn').style.display = 'block';
+
+            // 滚动到结果区域
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        /**
+         * 保存周报到历史记录
+         * @param {string} name - 学生姓名
+         * @param {number} attendanceDays - 考勤天数
+         * @param {number} homeworkCount - 作业完成数
+         * @param {string} report - 周报内容
+         */
+        function saveToHistory(name, attendanceDays, homeworkCount, report) {
+            const historyItem = {
+                id: Date.now(),
+                name: name,
+                attendanceDays: attendanceDays,
+                homeworkCount: homeworkCount,
+                report: report,
+                timestamp: new Date().toLocaleString('zh-CN')
+            };
+
+            reportHistory.unshift(historyItem);
+            localStorage.setItem('reportHistory', JSON.stringify(reportHistory));
+            renderHistoryList();
+        }
+
+        /**
+         * 从localStorage加载历史记录
+         */
+        function loadHistory() {
+            const savedHistory = localStorage.getItem('reportHistory');
+            if (savedHistory) {
+                reportHistory = JSON.parse(savedHistory);
+                renderHistoryList();
+            }
+        }
+
+        /**
+         * 渲染历史记录列表
+         */
+        function renderHistoryList() {
+            const historyList = document.getElementById('historyList');
+            
+            if (reportHistory.length === 0) {
+                historyList.innerHTML = `
+                    <div class="empty-history">
+                        <div class="empty-history-icon">📭</div>
+                        <div>暂无历史记录</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            reportHistory.forEach((item, index) => {
+                html += `
+                    <div class="history-item">
+                        <div class="history-item-header">
+                            <span class="history-item-name">👤 ${item.name}</span>
+                            <span class="history-item-time">${item.timestamp}</span>
+                        </div>
+                        <div class="history-item-info">
+                            📅 出勤：${item.attendanceDays}天 | 📝 作业：${item.homeworkCount}份
+                        </div>
+                        <div class="history-item-actions">
+                            <button class="btn-history-action btn-view-history" onclick="viewHistory(${index})">查看详情</button>
+                            <button class="btn-history-action btn-delete-history" onclick="deleteHistory(${index})">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            historyList.innerHTML = html;
+        }
+
+        /**
+         * 查看历史记录详情
+         * @param {number} index - 历史记录索引
+         */
+        function viewHistory(index) {
+            const item = reportHistory[index];
+            document.getElementById('modalBody').textContent = item.report;
+            document.getElementById('historyModal').classList.add('show');
+        }
+
+        /**
+         * 关闭弹窗
+         */
+        function closeModal() {
+            document.getElementById('historyModal').classList.remove('show');
+        }
+
+        /**
+         * 复制弹窗中的周报内容
+         */
+        async function copyModalContent() {
+            const content = document.getElementById('modalBody').textContent;
+            
+            try {
+                await navigator.clipboard.writeText(content);
+                showToast('✅ 已复制到剪贴板！', '#28a745');
+                closeModal();
+            } catch (err) {
+                const textarea = document.createElement('textarea');
+                textarea.value = content;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('✅ 已复制到剪贴板！', '#28a745');
+                closeModal();
+            }
+        }
+
+        /**
+         * 删除单条历史记录
+         * @param {number} index - 历史记录索引
+         */
+        function deleteHistory(index) {
+            if (confirm('确定要删除这条历史记录吗？')) {
+                reportHistory.splice(index, 1);
+                localStorage.setItem('reportHistory', JSON.stringify(reportHistory));
+                renderHistoryList();
+                showToast('🗑️ 已删除历史记录', '#ff6b6b');
+            }
+        }
+
+        /**
+         * 清空所有历史记录
+         */
+        function clearAllHistory() {
+            if (reportHistory.length === 0) {
+                showToast('📭 暂无历史记录', '#81c784');
+                return;
+            }
+            
+            if (confirm('确定要清空所有历史记录吗？此操作不可恢复！')) {
+                reportHistory = [];
+                localStorage.removeItem('reportHistory');
+                renderHistoryList();
+                showToast('🗑️ 已清空所有历史记录', '#ff6b6b');
+            }
+        }
+
+        /**
+         * 生成周报文字内容
+         * @param {string} name - 学生姓名
+         * @param {number} attendanceDays - 考勤天数
+         * @param {number} homeworkCount - 作业完成数
+         * @returns {string} 格式化的周报文字
+         */
+        function generateReportContent(name, attendanceDays, homeworkCount) {
+            const attendanceRate = (attendanceDays / 5 * 100).toFixed(0);
+            let attendanceComment = '';
+            let homeworkComment = '';
+            let overallComment = '';
+
+            // 考勤评价
+            if (attendanceDays === 5) {
+                attendanceComment = '全勤，出勤率100%，表现优秀！';
+            } else if (attendanceDays >= 4) {
+                attendanceComment = `出勤率${attendanceRate}%，出勤情况良好。`;
+            } else if (attendanceDays >= 3) {
+                attendanceComment = `出勤率${attendanceRate}%，建议注意出勤情况。`;
+            } else {
+                attendanceComment = `出勤率${attendanceRate}%，出勤情况需要改善。`;
+            }
+
+            // 作业评价
+            if (homeworkCount >= 5) {
+                homeworkComment = '作业完成情况优秀，学习态度认真！';
+            } else if (homeworkCount >= 3) {
+                homeworkComment = '作业完成情况良好，继续保持。';
+            } else if (homeworkCount >= 1) {
+                homeworkComment = '作业完成情况一般，需要加强。';
+            } else {
+                homeworkComment = '作业未完成，需要引起重视。';
+            }
+
+            // 综合评价
+            if (attendanceDays >= 4 && homeworkCount >= 4) {
+                overallComment = '本周表现优秀，值得表扬！';
+            } else if (attendanceDays >= 3 && homeworkCount >= 3) {
+                overallComment = '本周表现良好，继续努力！';
+            } else {
+                overallComment = '本周需要加强学习，争取下周有更好的表现。';
+            }
+
+            // 组合周报
+            return `【学生周报】
+
+学生姓名：${name}
+考勤情况：本周出勤${attendanceDays}天，${attendanceComment}
+作业情况：本周完成作业${homeworkCount}份，${homeworkComment}
+
+综合评价：${overallComment}
+
+建议：${generateSuggestions(attendanceDays, homeworkCount)}`;
+        }
+
+        /**
+         * 根据考勤和作业情况生成建议
+         * @param {number} attendanceDays - 考勤天数
+         * @param {number} homeworkCount - 作业完成数
+         * @returns {string} 学习建议
+         */
+        function generateSuggestions(attendanceDays, homeworkCount) {
+            const suggestions = [];
+
+            if (attendanceDays < 5) {
+                suggestions.push('请保持良好的出勤习惯，按时上课');
+            }
+            if (homeworkCount < 5) {
+                suggestions.push('建议按时完成作业，巩固学习成果');
+            }
+            if (attendanceDays >= 4 && homeworkCount >= 4) {
+                suggestions.push('继续保持良好的学习状态，争取更大的进步');
+            }
+
+            return suggestions.join('，');
+        }
+
+        /**
+         * 复制周报到剪贴板
+         * 使用 Clipboard API 将生成的周报文字复制到剪贴板
+         */
+        async function copyToClipboard() {
+            const reportContent = document.getElementById('resultContent').textContent;
+
+            try {
+                await navigator.clipboard.writeText(reportContent);
+                showToast('✅ 已复制到剪贴板！', '#28a745');
+            } catch (err) {
+                // 降级方案：使用传统方法复制
+                const textarea = document.createElement('textarea');
+                textarea.value = reportContent;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('✅ 已复制到剪贴板！', '#28a745');
+            }
+        }
+
+        /**
+         * 显示提示信息
+         * @param {string} message - 提示文字
+         * @param {string} backgroundColor - 背景颜色
+         */
+        function showToast(message, backgroundColor = '#28a745') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = backgroundColor;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 点击弹窗外部关闭弹窗
+        document.getElementById('historyModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
